@@ -30,7 +30,21 @@ export async function getDB(): Promise<IDBPDatabase> {
   return dbInstance
 }
 
-const DEFAULT_SETTINGS: UserSettings = { geminiApiKey: '', defaultGuidelineIds: [], autoSave: true, theme: 'system' }
+const DEFAULT_SETTINGS: UserSettings = {
+  geminiApiKey: '',
+  activeProvider: 'gemini',
+  reviewMode: 'council',
+  providers: {
+    gemini: { enabled: true, apiKey: '', model: 'gemini-2.0-flash' },
+    openai: { enabled: true, apiKey: '', model: 'gpt-4o-mini', baseURL: 'https://api.openai.com/v1' },
+    grok: { enabled: true, apiKey: '', model: 'grok-beta', baseURL: 'https://api.x.ai/v1' },
+    nvidia: { enabled: true, apiKey: '', model: 'meta/llama-3.3-70b-instruct', baseURL: 'https://integrate.api.nvidia.com/v1' },
+    openrouter: { enabled: false, apiKey: '', model: 'google/gemini-2.0-flash-001', baseURL: 'https://openrouter.ai/api/v1' }
+  },
+  defaultGuidelineIds: [],
+  autoSave: true,
+  theme: 'system'
+}
 
 export const storage = {
   async getGuidelines(): Promise<BrandGuideline[]> { const db = await getDB(); return db.getAll('guidelines') },
@@ -50,7 +64,23 @@ export const storage = {
   async saveFinding(finding: ReviewFinding): Promise<void> { const db = await getDB(); await db.put('findings', finding) },
   async saveFindings(findings: ReviewFinding[]): Promise<void> { const db = await getDB(); const tx = db.transaction('findings', 'readwrite'); await Promise.all(findings.map(f => tx.store.put(f))); await tx.done },
   async updateFindingStatus(id: string, status: ReviewFinding['status']): Promise<void> { const db = await getDB(); const finding = await db.get('findings', id); if (finding) { finding.status = status; finding.resolvedAt = new Date().toISOString(); await db.put('findings', finding) } },
-  async getSettings(): Promise<UserSettings> { const db = await getDB(); const s = await db.get('settings', 'user-settings'); return s || DEFAULT_SETTINGS },
+  async getSettings(): Promise<UserSettings> {
+    const db = await getDB();
+    const s = await db.get('settings', 'user-settings');
+    if (!s) return DEFAULT_SETTINGS;
+    const merged: UserSettings = {
+      ...DEFAULT_SETTINGS,
+      ...s,
+      providers: {
+        ...DEFAULT_SETTINGS.providers,
+        ...(s.providers || {})
+      }
+    };
+    if (s.geminiApiKey && merged.providers && !merged.providers.gemini.apiKey) {
+      merged.providers.gemini.apiKey = s.geminiApiKey;
+    }
+    return merged;
+  },
   async saveSettings(settings: Partial<UserSettings>): Promise<UserSettings> { const db = await getDB(); const current = await this.getSettings(); const updated = { ...current, ...settings, id: 'user-settings' }; await db.put('settings', updated); return updated },
   async clearAllData(): Promise<void> { const db = await getDB(); const tx = db.transaction(['guidelines', 'submissions', 'reviews', 'findings'], 'readwrite'); await Promise.all([tx.objectStore('guidelines').clear(), tx.objectStore('submissions').clear(), tx.objectStore('reviews').clear(), tx.objectStore('findings').clear()]); await tx.done }
 }

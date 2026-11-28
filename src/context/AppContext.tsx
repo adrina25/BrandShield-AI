@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, ReactNode } from 'react'
 import { AppContext } from './useApp'
 import { storage, generateId } from '@/services/storage'
 import { geminiService } from '@/services/ai/gemini'
+import { executeReview } from '@/services/ai/council'
 import type { BrandGuideline, ContentSubmission, Review, ReviewFinding, UserSettings, AppState, Toast, NavItem } from '@/types'
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -96,10 +97,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await storage.saveReview(review)
     setState(prev => ({ ...prev, reviews: [review, ...prev.reviews] }))
     try {
-      const aiResponse = await geminiService.reviewContent({ content: submission.content, guidelines, contentType: submission.contentType })
-      const findings: ReviewFinding[] = aiResponse.findings.map((f) => ({ id: generateId(), reviewId: review.id, guidelineId: f.guidelineId, ruleId: f.ruleId, severity: f.severity, location: f.location, explanation: f.explanation, suggestedCorrection: f.suggestedCorrection, guidelineReference: f.guidelineReference, status: 'pending' as const, createdAt: new Date().toISOString() }))
+      const aiResponse = await executeReview({ content: submission.content, guidelines, contentType: submission.contentType }, state.settings)
+      const findings: ReviewFinding[] = aiResponse.findings.map(f => ({
+        id: generateId(),
+        reviewId: review.id,
+        guidelineId: f.guidelineId,
+        ruleId: f.ruleId,
+        severity: f.severity,
+        location: f.location,
+        explanation: f.explanation,
+        suggestedCorrection: f.suggestedCorrection,
+        guidelineReference: f.guidelineReference,
+        status: 'pending' as const,
+        createdAt: new Date().toISOString(),
+        councilAgreements: f.councilAgreements,
+        confidence: f.confidence
+      }))
       await storage.saveFindings(findings)
-      const completedReview: Review = { ...review, findings, overallScore: aiResponse.overallScore, status: findings.length > 0 ? 'changes_requested' : 'approved', updatedAt: new Date().toISOString(), completedAt: new Date().toISOString() }
+      const completedReview: Review = {
+        ...review,
+        findings,
+        overallScore: aiResponse.overallScore,
+        status: findings.length > 0 ? 'changes_requested' : 'approved',
+        updatedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        reviewMode: state.settings.reviewMode || 'council',
+        councilModelsUsed: aiResponse.councilModelsUsed,
+        councilSummary: aiResponse.councilSummary
+      }
       await storage.saveReview(completedReview)
       await updateSubmission(submissionId, { status: findings.length > 0 ? 'changes_requested' : 'approved', reviewId: review.id })
       setState(prev => ({ ...prev, reviews: prev.reviews.map(r => r.id === review.id ? completedReview : r) }))
@@ -113,7 +138,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setState(prev => ({ ...prev, reviews: prev.reviews.map(r => r.id === review.id ? failedReview : r) }))
       throw error
     }
-  }, [state.submissions, state.guidelines, updateSubmission])
+  }, [state.submissions, state.guidelines, state.settings, updateSubmission])
 
   const approveReview = useCallback(async (reviewId: string) => {
     const review = state.reviews.find(r => r.id === reviewId)

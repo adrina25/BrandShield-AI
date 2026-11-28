@@ -1,5 +1,6 @@
 import { GoogleGenAI, ApiError, ThinkingLevel } from '@google/genai'
-import type { GeminiReviewRequest, GeminiReviewResponse, Severity } from '@/types'
+import type { GeminiReviewRequest, GeminiReviewResponse, Severity, AIProviderId } from '@/types'
+import type { AIProvider } from './types'
 
 // Schema for Gemini structured output - using type assertion to satisfy SDK types
 const REVIEW_SCHEMA: Record<string, unknown> = {
@@ -93,7 +94,10 @@ function mapApiError(error: unknown): { statusCode?: number; message: string } {
   return { message: err.message }
 }
 
-export class GeminiReviewService {
+export class GeminiReviewService implements AIProvider {
+  id: AIProviderId = 'gemini'
+  name: string = 'Google Gemini'
+  defaultModel: string = 'gemini-2.0-flash'
   private client: GoogleGenAI | null = null
   private apiKey: string = ''
 
@@ -103,23 +107,27 @@ export class GeminiReviewService {
   /**
    * Test the API connection with a minimal request
    */
-  async testConnection(): Promise<{ success: boolean; message: string }> {
-    if (!this.client) return { success: false, message: 'Gemini API not configured' }
+  async testConnection(apiKey?: string, model?: string): Promise<{ success: boolean; message: string }> {
+    const keyToUse = apiKey || this.apiKey
+    if (!keyToUse) return { success: false, message: 'Gemini API not configured' }
+    const clientToUse = (apiKey && apiKey !== this.apiKey) ? new GoogleGenAI({ apiKey }) : (this.client || new GoogleGenAI({ apiKey: keyToUse }))
+    const targetModel = model || this.defaultModel
+
     try {
-      const response = await this.client.models.generateContent({
-        model: 'gemini-3.8-flash',
+      const response = await clientToUse.models.generateContent({
+        model: targetModel,
         contents: 'Respond with {"status": "ok"}',
         config: {
           temperature: 0.1,
           maxOutputTokens: 100,
           responseMimeType: 'application/json',
-          responseSchema: TEST_SCHEMA as any
+          responseSchema: TEST_SCHEMA as unknown as Record<string, unknown>
         }
       })
       const text = response.text
       if (!text) return { success: false, message: 'Empty response from Gemini' }
       const parsed = JSON.parse(text)
-      if (parsed.status === 'ok') return { success: true, message: 'Connection successful' }
+      if (parsed.status === 'ok') return { success: true, message: `Connected successfully to Gemini (${targetModel})` }
       return { success: false, message: 'Unexpected response format' }
     } catch (error) {
       const mapped = mapApiError(error)
@@ -137,8 +145,11 @@ export class GeminiReviewService {
     }
   }
 
-  async reviewContent(request: GeminiReviewRequest): Promise<GeminiReviewResponse> {
-    if (!this.client) throw new Error('Gemini API not configured. Please add your API key in Settings.')
+  async reviewContent(request: GeminiReviewRequest, apiKey?: string, model?: string): Promise<GeminiReviewResponse> {
+    const keyToUse = apiKey || this.apiKey
+    if (!keyToUse) throw new Error('Gemini API not configured. Please add your API key in Settings.')
+    const clientToUse = (apiKey && apiKey !== this.apiKey) ? new GoogleGenAI({ apiKey }) : (this.client || new GoogleGenAI({ apiKey: keyToUse }))
+    const targetModel = model || this.defaultModel
 
     let lastError: Error | null = null
 
@@ -146,8 +157,8 @@ export class GeminiReviewService {
       const attemptController = new AbortController()
       const attemptTimeoutId = setTimeout(() => attemptController.abort(new Error('Gemini request timed out after 120 seconds.')), 120000)
       try {
-        const response = await this.client.models.generateContent({
-          model: 'gemini-3.8-flash',
+        const response = await clientToUse.models.generateContent({
+          model: targetModel,
           contents: buildPrompt(request),
           config: {
             temperature: 0.1,
@@ -156,7 +167,7 @@ export class GeminiReviewService {
             maxOutputTokens: 2048,
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
             responseMimeType: 'application/json',
-            responseSchema: REVIEW_SCHEMA as any,
+            responseSchema: REVIEW_SCHEMA as unknown as Record<string, unknown>,
             abortSignal: attemptController.signal
           }
         })

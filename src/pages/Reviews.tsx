@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   ClipboardCheck, Search, Eye, Check, X, Flag,
   AlertCircle, AlertTriangle, CheckCircle, Info, Loader2,
-  ChevronUp, ChevronDown,
+  ChevronUp, ChevronDown, Users,
   LucideIcon
 } from 'lucide-react'
 import { useApp } from '@/context/useApp'
@@ -257,7 +257,18 @@ function ReviewDetailModal({
               </Badge>
               <Badge variant="accent" size="md">Score: {review.overallScore}%</Badge>
               <Badge variant="default" size="sm">{review.findings.length} findings</Badge>
+              {review.councilModelsUsed && review.councilModelsUsed.length > 0 && (
+                <Badge variant="info" size="sm">
+                  {review.councilModelsUsed.length} AI Models
+                </Badge>
+              )}
             </div>
+            {review.councilSummary && (
+              <p className="text-xs text-[var(--color-text-secondary)] mt-2 flex items-center gap-1.5 bg-[var(--color-accent-primary)]/10 px-2.5 py-1 rounded-md border border-[var(--color-accent-primary)]/20">
+                <Users className="w-3.5 h-3.5 text-[var(--color-accent-primary)] flex-shrink-0" />
+                {review.councilSummary}
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2">
             {review.status === 'changes_requested' && (
@@ -445,6 +456,34 @@ function FindingCard({
             <p className="mt-2 text-xs text-[var(--color-text-muted)]">
               Reference: {finding.guidelineReference}
             </p>
+          )}
+
+          {finding.councilAgreements && finding.councilAgreements.length > 0 && (
+            <div className="flex items-center gap-1.5 mt-2.5 flex-wrap pt-2 border-t border-[var(--color-border)]/50">
+              <span className="text-[11px] font-medium text-[var(--color-text-muted)] flex items-center gap-1">
+                <Users className="w-3 h-3 text-[var(--color-accent-primary)]" />
+                Agreed by:
+              </span>
+              {finding.councilAgreements.map((modelName) => (
+                <span
+                  key={modelName}
+                  className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--color-bg-secondary)] border border-[var(--color-border)] text-[var(--color-text-secondary)]"
+                >
+                  {modelName}
+                </span>
+              ))}
+              {finding.confidence && (
+                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                  finding.confidence === 'high'
+                    ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success)]/30'
+                    : finding.confidence === 'medium'
+                    ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border-[var(--color-warning)]/30'
+                    : 'bg-[var(--color-bg-secondary)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                }`}>
+                  {finding.confidence} Confidence
+                </span>
+              )}
+            </div>
           )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">

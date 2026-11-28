@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   FileText, Send, Loader2, AlertCircle,
-  Eye, Plus
+  Eye, Plus, Users, Zap
 } from 'lucide-react'
 import { useApp } from '@/context/useApp'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card'
@@ -17,7 +17,7 @@ import { Reveal } from '@/components/ui/Reveal'
 import type { ContentSubmission, BrandGuideline, ContentFormData } from '@/types'
 
 export function Submit() {
-  const { guidelines, submissions, createSubmission, startReview } = useApp()
+  const { guidelines, submissions, createSubmission, startReview, settings, updateSettings } = useApp()
   const [showSubmitModal, setShowSubmitModal] = useState(false)
   const [viewingSubmission, setViewingSubmission] = useState<string | null>(null)
   const [reviewingSubmission, setReviewingSubmission] = useState<string | null>(null)
@@ -46,13 +46,29 @@ export function Submit() {
   const recentSubmissions = [...submissions].sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())
   const viewingSubmissionItem = submissions.find(s => s.id === viewingSubmission)
 
+  const isCouncil = settings.reviewMode === 'council'
+
   return (
     <div className="space-y-6 animate-fade-in">
       <Reveal delay={0}>
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-[var(--color-text-primary)]">Submit Content</h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-3xl font-bold text-[var(--color-text-primary)]">Submit Content</h1>
+              <button
+                onClick={() => updateSettings({ reviewMode: isCouncil ? 'single' : 'council' })}
+                title="Click to toggle between Council and Single Model mode"
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-colors ${
+                  isCouncil
+                    ? 'bg-[var(--color-accent-primary)]/10 text-[var(--color-accent-primary)] border border-[var(--color-accent-primary)]/20 hover:bg-[var(--color-accent-primary)]/20'
+                    : 'bg-[var(--color-bg-secondary)] text-[var(--color-text-muted)] border border-[var(--color-border)] hover:bg-[var(--color-bg-tertiary)]'
+                }`}
+              >
+                {isCouncil ? <Users className="w-3.5 h-3.5" /> : <Zap className="w-3.5 h-3.5" />}
+                {isCouncil ? '4-AI Council Active' : `Single Model (${settings.activeProvider || 'gemini'})`}
+              </button>
+            </div>
             <p className="text-[var(--color-text-secondary)] mt-1">Submit content for AI-powered brand consistency review</p>
           </div>
           <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setShowSubmitModal(true)} disabled={activeGuidelines.length === 0}>
