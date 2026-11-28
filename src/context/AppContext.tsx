@@ -8,7 +8,7 @@ import type { BrandGuideline, ContentSubmission, Review, ReviewFinding, UserSett
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>({
     guidelines: [], submissions: [], reviews: [],
-    settings: { geminiApiKey: '', defaultGuidelineIds: [], autoSave: true, theme: 'system' },
+    settings: { geminiApiKey: '', openaiApiKey: '', grokApiKey: '', nvidiaApiKey: '', openrouterApiKey: '', defaultGuidelineIds: [], autoSave: true, theme: 'system' },
     currentView: 'dashboard'
   })
   const [isLoading, setIsLoading] = useState(true)

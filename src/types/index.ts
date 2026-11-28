@@ -91,6 +91,10 @@ export interface Review {
 
 export interface UserSettings {
   geminiApiKey: string;
+  openaiApiKey?: string;
+  grokApiKey?: string;
+  nvidiaApiKey?: string;
+  openrouterApiKey?: string;
   activeProvider?: AIProviderId;
   reviewMode?: 'single' | 'council';
   providers?: Record<AIProviderId, ProviderConfig>;
