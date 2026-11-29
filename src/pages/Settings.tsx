@@ -12,34 +12,35 @@ import { storage } from '@/services/storage'
 import { Reveal } from '@/components/ui/Reveal'
 
 export function Settings() {
-  const { settings, updateSettings, initializeGemini } = useApp()
+  const { settings, updateSettings, initializeGemini, guidelines, submissions, reviews } = useApp()
   const [apiKey, setApiKey] = useState('')
   const [showApiKey, setShowApiKey] = useState(false)
   const [testResult, setTestResult] = useState<{ status: 'idle' | 'testing' | 'connected' | 'error'; message: string }>({ status: 'idle', message: '' })
   const [showClearConfirm, setShowClearConfirm] = useState(false)
+  const [showDeleteKeyConfirm, setShowDeleteKeyConfirm] = useState(false)
 
   useEffect(() => {
     if (settings.geminiApiKey) {
       // Don't populate the input with the actual key for security
       // Just indicate that a key is configured
-      setApiKey('â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢')
+      setApiKey('••••••••••••••••')
     }
   }, [settings.geminiApiKey])
 
   const handleSaveApiKey = useCallback(async () => {
-    if (!apiKey.trim() || apiKey === 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢') return
+    if (!apiKey.trim() || apiKey === '••••••••••••••••') return
     try {
       await updateSettings({ geminiApiKey: apiKey.trim() })
       initializeGemini()
       setTestResult({ status: 'connected', message: 'API key saved successfully. Connection verified.' })
-      setApiKey('â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢')
+      setApiKey('••••••••••••••••')
     } catch (error) {
       setTestResult({ status: 'error', message: error instanceof Error ? error.message : 'Failed to save API key' })
     }
   }, [apiKey, updateSettings, initializeGemini])
 
   const handleTestApiKey = useCallback(async () => {
-    const keyToTest = (apiKey.trim() !== '' && apiKey !== 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢') ? apiKey.trim() : settings.geminiApiKey
+    const keyToTest = (apiKey.trim() !== '' && apiKey !== '••••••••••••••••') ? apiKey.trim() : settings.geminiApiKey
     if (!keyToTest) {
       setTestResult({ status: 'error', message: 'Please enter an API key first' })
       return
@@ -75,7 +76,7 @@ export function Settings() {
     await updateSettings({ geminiApiKey: '' })
     setApiKey('')
     setTestResult({ status: 'idle', message: 'API key deleted successfully' })
-    setShowClearConfirm(false)
+    setShowDeleteKeyConfirm(false)
   }, [updateSettings])
 
   const getConnectionStatus = () => {
@@ -163,15 +164,15 @@ export function Settings() {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <Button onClick={handleSaveApiKey} leftIcon={<Copy className="w-4 h-4" />} disabled={!apiKey.trim() || apiKey === 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢'}>
+              <Button onClick={handleSaveApiKey} leftIcon={<Copy className="w-4 h-4" />} disabled={!apiKey.trim() || apiKey === '••••••••••••••••'}>
                 Save API Key
               </Button>
               <Button variant="outline" onClick={handleTestApiKey} isLoading={testResult.status === 'testing'} leftIcon={<RotateCcw className="w-4 h-4" />}>
-                Test Connection
+                Test Gemini Connection
               </Button>
               {settings.geminiApiKey && (
-                <Button variant="outline" onClick={() => setShowClearConfirm(true)} leftIcon={<Trash2 className="w-4 h-4" />} className="text-[var(--color-error)] border-[var(--color-error)] hover:bg-[var(--color-error-bg)]">
-                  Delete Key
+                <Button variant="outline" onClick={() => setShowDeleteKeyConfirm(true)} leftIcon={<Trash2 className="w-4 h-4" />} className="text-[var(--color-error)] border-[var(--color-error)] hover:bg-[var(--color-error-bg)]">
+                  Delete API Key
                 </Button>
               )}
             </div>
@@ -222,20 +223,20 @@ export function Settings() {
         <CardContent className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-[var(--color-bg-secondary)] rounded-lg border border-[var(--color-border)]">
             <div>
-              <p className="font-medium text-[var(--color-text-primary)]">Clear All Data</p>
+              <p className="font-medium text-[var(--color-text-primary)]">Clear All Application Data</p>
               <p className="text-sm text-[var(--color-text-muted)]">Permanently delete all guidelines, submissions, reviews, and settings</p>
             </div>
             <Button variant="danger" onClick={() => setShowClearConfirm(true)} leftIcon={<Trash2 className="w-4 h-4" />}>
-              Clear All Data
+              Clear All Application Data
             </Button>
           </div>
 
           <div className="pt-4 border-t border-[var(--color-border)]">
             <h4 className="font-medium text-[var(--color-text-primary)] mb-3">Storage Info</h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
-              <StorageStat label="Guidelines" value="0" />
-              <StorageStat label="Submissions" value="0" />
-              <StorageStat label="Reviews" value="0" />
+              <StorageStat label="Guidelines" value={guidelines.length} />
+              <StorageStat label="Submissions" value={submissions.length} />
+              <StorageStat label="Reviews" value={reviews.length} />
             </div>
           </div>
         </CardContent>
@@ -324,13 +325,13 @@ export function Settings() {
 
       {/* Delete Key Confirmation */}
       <ConfirmDialog
-        isOpen={showClearConfirm && Boolean(settings.geminiApiKey) && apiKey !== 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢'}
-        onClose={() => setShowClearConfirm(false)}
+        isOpen={showDeleteKeyConfirm}
+        onClose={() => setShowDeleteKeyConfirm(false)}
         onConfirm={handleDeleteApiKey}
         title="Delete API Key"
-        message="This will permanently delete your saved Gemini API key from this application. You will need to re-enter it to use AI features. This does not revoke the key at Google â€” you must do that separately in Google AI Studio."
+        message="This will permanently delete your saved Gemini API key from this application. You will need to re-enter it to use AI features. This does not revoke the key at Google — you must do that separately in Google AI Studio."
         variant="danger"
-        confirmText="Delete Key"
+        confirmText="Delete API Key"
       />
     </div>
   )
