@@ -1,16 +1,29 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { GeminiReviewService } from './gemini'
 
-// Mock @google/generative-ai
+// Mock @google/genai
 const mocks = vi.hoisted(() => {
   const mockGenerateContent = vi.fn()
-  const mockGetGenerativeModel = vi.fn(() => ({ generateContent: mockGenerateContent }))
-  const mockGoogleGenerativeAI = vi.fn(() => ({ getGenerativeModel: mockGetGenerativeModel }))
-  return { mockGenerateContent, mockGetGenerativeModel, mockGoogleGenerativeAI }
+  const mockGoogleGenAI = vi.fn(() => ({
+    models: { generateContent: mockGenerateContent },
+  }))
+  return { mockGenerateContent, mockGoogleGenAI }
 })
 
-vi.mock('@google/generative-ai', () => ({
-  GoogleGenerativeAI: mocks.mockGoogleGenerativeAI,
+vi.mock('@google/genai', () => ({
+  GoogleGenAI: mocks.mockGoogleGenAI,
+  ApiError: class ApiError extends Error {
+    status: number
+    constructor(options: { message: string; status: number }) {
+      super(options.message)
+      this.status = options.status
+    }
+  },
+  ThinkingLevel: {
+    LOW: 'LOW',
+    MEDIUM: 'MEDIUM',
+    HIGH: 'HIGH',
+  },
 }))
 
 describe('GeminiReviewService', () => {
@@ -29,7 +42,7 @@ describe('GeminiReviewService', () => {
     it('should configure the service with an API key', () => {
       service.initialize('test-api-key')
       expect(service.isConfigured()).toBe(true)
-      expect(mocks.mockGoogleGenerativeAI).toHaveBeenCalledWith('test-api-key')
+      expect(mocks.mockGoogleGenAI).toHaveBeenCalledWith({ apiKey: 'test-api-key' })
     })
 
     it('should report not configured before initialization', () => {
@@ -39,7 +52,7 @@ describe('GeminiReviewService', () => {
 
   describe('testConnection', () => {
     it('should return success when API responds with ok status', async () => {
-      mocks.mockGenerateContent.mockResolvedValueOnce({ response: { text: () => '{"status": "ok"}' } })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: '{"status": "ok"}' })
       service.initialize('test-api-key')
 
       const result = await service.testConnection()
@@ -86,7 +99,7 @@ describe('GeminiReviewService', () => {
     })
 
     it('should return error for empty response', async () => {
-      mocks.mockGenerateContent.mockResolvedValueOnce({ response: { text: () => '' } })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: '' })
       service.initialize('test-api-key')
 
       const result = await service.testConnection()
@@ -134,7 +147,7 @@ describe('GeminiReviewService', () => {
         overallScore: 85,
         summary: 'Good content overall',
       }
-      mocks.mockGenerateContent.mockResolvedValueOnce({ response: { text: () => JSON.stringify(mockResponse) } })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: JSON.stringify(mockResponse) })
       service.initialize('test-api-key')
 
       const result = await service.reviewContent({
@@ -155,7 +168,7 @@ describe('GeminiReviewService', () => {
         overallScore: 150,
         summary: 'test',
       }
-      mocks.mockGenerateContent.mockResolvedValueOnce({ response: { text: () => JSON.stringify(mockResponse) } })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: JSON.stringify(mockResponse) })
       service.initialize('test-api-key')
 
       const result = await service.reviewContent({
@@ -173,7 +186,7 @@ describe('GeminiReviewService', () => {
         overallScore: -10,
         summary: 'test',
       }
-      mocks.mockGenerateContent.mockResolvedValueOnce({ response: { text: () => JSON.stringify(mockResponse) } })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: JSON.stringify(mockResponse) })
       service.initialize('test-api-key')
 
       const result = await service.reviewContent({
@@ -201,7 +214,7 @@ describe('GeminiReviewService', () => {
         overallScore: 50,
         summary: 'test',
       }
-      mocks.mockGenerateContent.mockResolvedValueOnce({ response: { text: () => JSON.stringify(mockResponse) } })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: JSON.stringify(mockResponse) })
       service.initialize('test-api-key')
 
       const result = await service.reviewContent({
@@ -214,7 +227,7 @@ describe('GeminiReviewService', () => {
     })
 
     it('should throw on empty response from Gemini', async () => {
-      mocks.mockGenerateContent.mockResolvedValueOnce({ response: { text: () => '' } })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: '' })
       service.initialize('test-api-key')
 
       await expect(
@@ -223,7 +236,7 @@ describe('GeminiReviewService', () => {
     })
 
     it('should throw on invalid JSON response', async () => {
-      mocks.mockGenerateContent.mockResolvedValueOnce({ response: { text: () => 'not json' } })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: 'not json' })
       service.initialize('test-api-key')
 
       await expect(
@@ -232,7 +245,7 @@ describe('GeminiReviewService', () => {
     })
 
     it('should throw on missing findings array', async () => {
-      mocks.mockGenerateContent.mockResolvedValueOnce({ response: { text: () => JSON.stringify({ overallScore: 50, summary: 'test' }) } })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: JSON.stringify({ overallScore: 50, summary: 'test' }) })
       service.initialize('test-api-key')
 
       await expect(
