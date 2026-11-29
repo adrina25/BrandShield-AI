@@ -130,7 +130,14 @@ export class GeminiReviewService {
         case 429: return { success: false, message: 'Rate limited - please try again later' }
         case 500: return { success: false, message: 'Gemini API server error - please try again later' }
       }
-      if (mapped.message.includes('network') || mapped.message.includes('fetch')) {
+      const lowerMsg = mapped.message.toLowerCase()
+      if (lowerMsg.includes('api_key') || lowerMsg.includes('invalid api key')) {
+        return { success: false, message: 'Invalid API key' }
+      }
+      if (lowerMsg.includes('quota') || lowerMsg.includes('rate limit') || lowerMsg.includes('429')) {
+        return { success: false, message: 'Rate limited - please try again later' }
+      }
+      if (lowerMsg.includes('network') || lowerMsg.includes('fetch')) {
         return { success: false, message: 'Network error - check your connection' }
       }
       return { success: false, message: mapped.message || 'Connection test failed' }
