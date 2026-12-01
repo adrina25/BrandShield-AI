@@ -1,7 +1,7 @@
 # ThroneCaptures
 
 > **AI-Powered Content Review & Brand Consistency Platform**  
-> Built for CodeNexus Hackathon 2026
+> Built for Innodata AI Hackathon 2026
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue.svg)](https://www.typescriptlang.org/)
@@ -289,7 +289,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ## 🙏 Acknowledgments
 
-- **CodeNexus Hackathon** by We Code Coders
+- **Innodata AI Hackathon**
 - **Google Gemini** for AI capabilities
 - **Open Source**: React, Vite, Three.js, Framer Motion, Lucide, date-fns, idb
 
@@ -298,12 +298,12 @@ MIT License — see [LICENSE](LICENSE) for details.
 ## 📞 Contact
 
 - **Issues**: GitHub Issues
-- **Team**: Kislay Choubey, Aman Sapra
-- **Event**: CodeNexus Hackathon 2026
+- **Team**: Adrina Chawla, Kunal Gupta, Aman Sapra, Kislay Choubey
+- **Event**: Innodata AI Hackathon 2026
 
 ---
 
-**Built with ❤️ for CodeNexus Hackathon 2026**
+**Built with ❤️ for Innodata AI Hackathon 2026**
 
 ---
 
