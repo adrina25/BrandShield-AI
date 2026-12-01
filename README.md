@@ -276,6 +276,8 @@ npm run preview
 
 | Member | Role |
 |--------|------|
+| **Adrina Chawla** | Team Member |
+| **Kunal Gupta** | Team Member |
 | **Kislay Choubey** | Lead Architect, AI Engineer, Backend Services |
 | **Aman Sapra** | Product Manager, UI/UX Designer, Frontend Developer |
 
