@@ -3,6 +3,7 @@ import { AppContext } from './useApp'
 import { storage, generateId } from '@/services/storage'
 import { geminiService } from '@/services/ai/gemini'
 import { executeReview } from '@/services/ai/council'
+import { applyEnvApiKeys } from '@/services/ai/env'
 import type { BrandGuideline, ContentSubmission, Review, ReviewFinding, UserSettings, AppState, Toast, NavItem } from '@/types'
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -30,8 +31,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const [guidelines, submissions, reviews, settings] = await Promise.all([
           storage.getGuidelines(), storage.getSubmissions(), storage.getReviews(), storage.getSettings()
         ])
-        setState(prev => ({ ...prev, guidelines, submissions, reviews, settings }))
-        if (settings.geminiApiKey) geminiService.initialize(settings.geminiApiKey)
+        const hydratedSettings = applyEnvApiKeys(settings)
+        setState(prev => ({ ...prev, guidelines, submissions, reviews, settings: hydratedSettings }))
+        if (hydratedSettings.geminiApiKey) geminiService.initialize(hydratedSettings.geminiApiKey)
       } catch (error) { console.error('Failed to load data:', error) }
       finally { setIsLoading(false) }
     }

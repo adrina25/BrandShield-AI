@@ -1,6 +1,6 @@
-﻿import React, { useState, useCallback, useEffect, useMemo } from 'react'
+import React, { useState, useCallback, useEffect, useMemo } from 'react'
 import {
-  Database, Trash2,
+  Database, Trash2, Key, Info,
   Eye, EyeOff, Check, AlertCircle, RotateCcw, ExternalLink,
   Users, Zap
 } from 'lucide-react'
@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/Modal'
 import { storage } from '@/services/storage'
 import { Reveal } from '@/components/ui/Reveal'
 import { PROVIDERS } from '@/services/ai/council'
+import { getEnvApiKey } from '@/services/ai/env'
 import type { AIProviderId, ProviderConfig } from '@/types'
 
 interface ProviderMeta {
@@ -67,7 +68,7 @@ const PROVIDER_METAS: ProviderMeta[] = [
 ]
 
 export function Settings() {
-  const { settings, updateSettings } = useApp()
+  const { settings, updateSettings, guidelines, submissions, reviews } = useApp()
 
   const [providerKeys, setProviderKeys] = useState<Record<string, string>>({})
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({})
@@ -300,14 +301,17 @@ export function Settings() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xl font-bold text-[var(--color-text-primary)]">AI Provider Keys</h2>
-              <p className="text-sm text-[var(--color-text-secondary)]">Stored securely in your browser's local IndexedDB. Never sent to any third-party server.</p>
+              <p className="text-sm text-[var(--color-text-secondary)]">Loaded from <code>.env</code> defaults or stored locally in your browser&apos;s IndexedDB. Never sent to any third-party backend.</p>
             </div>
           </div>
 
           {PROVIDER_METAS.map((meta) => {
             const config = providers[meta.id] || { enabled: true, apiKey: '', model: meta.defaultModel }
             const keyVal = providerKeys[meta.id] || ''
-            const isConfigured = Boolean(config.apiKey || (meta.id === 'gemini' && settings.geminiApiKey))
+            const effectiveKey = config.apiKey || (meta.id === 'gemini' ? settings.geminiApiKey : '')
+            const envKey = getEnvApiKey(meta.id)
+            const isConfigured = Boolean(effectiveKey)
+            const isFromEnv = Boolean(envKey && effectiveKey === envKey)
             const isShowing = showKeys[meta.id] || false
             const testResult = testResults[meta.id] || { status: 'idle', message: '' }
 
@@ -324,7 +328,7 @@ export function Settings() {
                           <h3 className="font-semibold text-[var(--color-text-primary)]">{meta.name}</h3>
                           {isConfigured && (
                             <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[var(--color-success)]/30">
-                              Configured
+                              {isFromEnv ? 'Configured (.env)' : 'Configured'}
                             </span>
                           )}
                         </div>
@@ -457,6 +461,79 @@ export function Settings() {
                 Clear All Data
               </Button>
             </div>
+
+            <div className="pt-4 border-t border-[var(--color-border)]">
+              <h4 className="font-medium text-[var(--color-text-primary)] mb-3">Storage Info</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                <StorageStat label="Guidelines" value={guidelines.length} />
+                <StorageStat label="Submissions" value={submissions.length} />
+                <StorageStat label="Reviews" value={reviews.length} />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </Reveal>
+
+      <Reveal delay={0.3}>
+        {/* Keyboard Shortcuts */}
+        <Card variant="elevated">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-[var(--color-info-bg)] text-[var(--color-info)] flex items-center justify-center">
+                <Key className="w-5 h-5" />
+              </div>
+              <div>
+                <CardTitle>Keyboard Shortcuts</CardTitle>
+                <CardDescription>Navigate ThroneCaptures faster with keyboard shortcuts</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <ShortcutRow keys="Ctrl + K" label="Open search" />
+              <ShortcutRow keys="Ctrl + S" label="Save changes" />
+              <ShortcutRow keys="Ctrl + /" label="Show shortcuts" />
+              <ShortcutRow keys="Esc" label="Close modal / cancel" />
+              <ShortcutRow keys="Ctrl + N" label="New submission" />
+              <ShortcutRow keys="Ctrl + H" label="View history" />
+            </div>
+          </CardContent>
+        </Card>
+      </Reveal>
+
+      <Reveal delay={0.4}>
+        {/* About */}
+        <Card variant="elevated">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-[var(--color-info-bg)] text-[var(--color-info)] flex items-center justify-center">
+                <Info className="w-5 h-5" />
+              </div>
+              <div>
+                <CardTitle>About ThroneCaptures</CardTitle>
+                <CardDescription>Version information and credits</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-[var(--color-bg-secondary)] rounded-lg">
+                <span className="text-[var(--color-text-secondary)]">Version</span>
+                <span className="font-mono text-[var(--color-text-primary)]">1.0.0</span>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-[var(--color-bg-secondary)] rounded-lg">
+                <span className="text-[var(--color-text-secondary)]">Team</span>
+                <span className="text-[var(--color-text-primary)]">ThroneCaptures</span>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-[var(--color-bg-secondary)] rounded-lg">
+                <span className="text-[var(--color-text-secondary)]">Members</span>
+                <span className="text-[var(--color-text-primary)]">Kislay Choubey, Aman Sapra</span>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-[var(--color-bg-secondary)] rounded-lg">
+                <span className="text-[var(--color-text-secondary)]">Event</span>
+                <span className="text-[var(--color-text-primary)]">CodeNexus Hackathon</span>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </Reveal>
@@ -485,6 +562,24 @@ export function Settings() {
         variant="danger"
         confirmText="Delete Key"
       />
+    </div>
+  )
+}
+
+function StorageStat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="p-4 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg">
+      <p className="text-2xl font-bold text-[var(--color-text-primary)]">{value}</p>
+      <p className="text-sm text-[var(--color-text-muted)] mt-1">{label}</p>
+    </div>
+  )
+}
+
+function ShortcutRow({ keys, label }: { keys: string; label: string }) {
+  return (
+    <div className="flex items-center justify-between p-3 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg">
+      <span className="text-sm text-[var(--color-text-secondary)]">{label}</span>
+      <span className="text-xs font-mono font-medium text-[var(--color-text-primary)] bg-[var(--color-bg-tertiary)] px-2 py-1 rounded border border-[var(--color-border)]">{keys}</span>
     </div>
   )
 }

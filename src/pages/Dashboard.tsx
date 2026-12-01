@@ -133,15 +133,8 @@ export function Dashboard() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 ml-4">
-                          {review.status === 'changes_requested' && (
-                            <Button size="sm" asChild>
-                              <Link to={`/reviews/${review.id}`}>Review</Link>
-                            </Button>
-                          )}
-                          <Button variant="ghost" size="sm" asChild>
-                            <Link to={`/reviews/${review.id}`}>
-                              <ArrowRight className="w-4 h-4" />
-                            </Link>
+                          <Button size="sm" variant="outline" rightIcon={<ArrowRight className="w-4 h-4" />} asChild>
+                            <Link to={`/reviews/${review.id}`}>View Review Details</Link>
                           </Button>
                         </div>
                       </div>

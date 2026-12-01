@@ -10,6 +10,7 @@ import type {
 import { AIProvider, CouncilResult } from './types'
 import { geminiService } from './gemini'
 import { OpenAICompatibleProvider } from './openaiCompatible'
+import { getEnvApiKey } from './env'
 
 // Registry of AI Providers
 export const PROVIDERS: Record<AIProviderId, AIProvider> = {
@@ -203,7 +204,7 @@ export async function executeReview(
   for (const [idStr, config] of Object.entries(providersConfig)) {
     const id = idStr as AIProviderId
     const p = PROVIDERS[id]
-    const key = config.apiKey?.trim() || (id === 'gemini' ? settings.geminiApiKey?.trim() : '')
+    const key = config.apiKey?.trim() || (id === 'gemini' ? settings.geminiApiKey?.trim() : '') || getEnvApiKey(id)
     const isReady = Boolean(key || (id === 'gemini' && p && 'isConfigured' in p && typeof (p as { isConfigured?: () => boolean }).isConfigured === 'function' && (p as { isConfigured: () => boolean }).isConfigured()))
 
     if (config.enabled && isReady && p) {

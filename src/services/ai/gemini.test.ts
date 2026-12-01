@@ -5,9 +5,7 @@ import { GeminiReviewService } from './gemini'
 const mocks = vi.hoisted(() => {
   const mockGenerateContent = vi.fn()
   const mockGoogleGenAI = vi.fn(() => ({
-    models: {
-      generateContent: mockGenerateContent
-    }
+    models: { generateContent: mockGenerateContent },
   }))
   return { mockGenerateContent, mockGoogleGenAI }
 })
@@ -15,13 +13,17 @@ const mocks = vi.hoisted(() => {
 vi.mock('@google/genai', () => ({
   GoogleGenAI: mocks.mockGoogleGenAI,
   ApiError: class ApiError extends Error {
-    status?: number
-    constructor(status: number, message: string) {
-      super(message)
-      this.status = status
+    status: number
+    constructor(options: { message: string; status: number }) {
+      super(options.message)
+      this.status = options.status
     }
   },
-  ThinkingLevel: { LOW: 'low' }
+  ThinkingLevel: {
+    LOW: 'LOW',
+    MEDIUM: 'MEDIUM',
+    HIGH: 'HIGH',
+  },
 }))
 
 describe('GeminiReviewService', () => {
@@ -61,22 +63,22 @@ describe('GeminiReviewService', () => {
 
     it('should return error for invalid API key', async () => {
       mocks.mockGenerateContent.mockRejectedValueOnce(new Error('API_KEY_INVALID'))
-      service.initialize('bad-key')
-
-      const result = await service.testConnection()
-
-      expect(result.success).toBe(false)
-      expect(result.message).toBe('API_KEY_INVALID')
-    })
-
-    it('should return error for rate limiting', async () => {
-      mocks.mockGenerateContent.mockRejectedValueOnce(new Error('rate limit 429'))
       service.initialize('test-api-key')
 
       const result = await service.testConnection()
 
       expect(result.success).toBe(false)
-      expect(result.message).toBe('rate limit 429')
+      expect(result.message).toBe('Invalid API key')
+    })
+
+    it('should return error for rate limiting', async () => {
+      mocks.mockGenerateContent.mockRejectedValueOnce(new Error('quota exceeded'))
+      service.initialize('test-api-key')
+
+      const result = await service.testConnection()
+
+      expect(result.success).toBe(false)
+      expect(result.message).toBe('Rate limited - please try again later')
     })
 
     it('should return error for network failure', async () => {
@@ -243,7 +245,7 @@ describe('GeminiReviewService', () => {
     })
 
     it('should throw on missing findings array', async () => {
-      mocks.mockGenerateContent.mockResolvedValueOnce({ text: '{"overallScore": 80}' })
+      mocks.mockGenerateContent.mockResolvedValueOnce({ text: JSON.stringify({ overallScore: 50, summary: 'test' }) })
       service.initialize('test-api-key')
 
       await expect(
