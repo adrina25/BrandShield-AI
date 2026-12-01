@@ -289,6 +289,17 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ---
 
+## Innodata AI Hackathon Task Factory
+
+The existing BrandShield app remains intact. A separate command-line module targets the permitted `colinhacks/zod` repository at pinned baseline `b500a2ee95134f81d74da7911d7378dd2853d042`, then prepares five Harbor task packages for review and validation.
+
+- [Task Factory setup and status](task-factory/README.md)
+- [Hackathon submission PDF](submission/Innodata-AI-Hackathon-Submission.pdf)
+
+The module is implemented, but generated tasks and successful Harbor `nop`/`oracle` evidence are still pending a full local run with Gemini API access, Harbor 0.25.x, and Docker.
+
+---
+
 ## 🙏 Acknowledgments
 
 - **Innodata AI Hackathon**

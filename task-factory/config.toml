@@ -1,0 +1,13 @@
+[project]
+name = "Innodata Zod Task Factory"
+repository = "https://github.com/colinhacks/zod.git"
+base_commit = "b500a2ee95134f81d74da7911d7378dd2853d042"
+license = "MIT"
+prepare_command = "nub install --frozen-lockfile"
+baseline_test_command = "nub run test"
+model = "gemini-3.8-flash"
+
+[team]
+members = ["Adrina Chawla", "Kunal Gupta", "Aman Sapra", "Kislay Choubey"]
+event = "Innodata AI Hackathon 2026"
+
