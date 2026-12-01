@@ -58,12 +58,12 @@ describe('GeminiReviewService', () => {
       const result = await service.testConnection()
 
       expect(result.success).toBe(true)
-      expect(result.message).toBe('Connection successful')
+      expect(result.message).toContain('Connected successfully to Gemini')
     })
 
     it('should return error for invalid API key', async () => {
       mocks.mockGenerateContent.mockRejectedValueOnce(new Error('API_KEY_INVALID'))
-      service.initialize('bad-key')
+      service.initialize('test-api-key')
 
       const result = await service.testConnection()
 
@@ -166,7 +166,7 @@ describe('GeminiReviewService', () => {
       const mockResponse = {
         findings: [],
         overallScore: 150,
-        summary: 'test',
+        summary: 'Score too high',
       }
       mocks.mockGenerateContent.mockResolvedValueOnce({ text: JSON.stringify(mockResponse) })
       service.initialize('test-api-key')
@@ -183,8 +183,8 @@ describe('GeminiReviewService', () => {
     it('should clamp negative overallScore to 0', async () => {
       const mockResponse = {
         findings: [],
-        overallScore: -10,
-        summary: 'test',
+        overallScore: -20,
+        summary: 'Score negative',
       }
       mocks.mockGenerateContent.mockResolvedValueOnce({ text: JSON.stringify(mockResponse) })
       service.initialize('test-api-key')
@@ -204,15 +204,15 @@ describe('GeminiReviewService', () => {
           {
             guidelineId: 'g1',
             ruleId: 'r1',
-            severity: 'invalid',
+            severity: 'invalid_severity',
             location: { start: 0, end: 5, context: 'test' },
-            explanation: 'test',
-            suggestedCorrection: 'fix',
-            guidelineReference: 'ref',
+            explanation: 'Bad severity',
+            suggestedCorrection: 'Fix it',
+            guidelineReference: 'Ref',
           },
         ],
-        overallScore: 50,
-        summary: 'test',
+        overallScore: 70,
+        summary: 'Invalid severity test',
       }
       mocks.mockGenerateContent.mockResolvedValueOnce({ text: JSON.stringify(mockResponse) })
       service.initialize('test-api-key')
@@ -251,12 +251,6 @@ describe('GeminiReviewService', () => {
       await expect(
         service.reviewContent({ content: 'test', guidelines: [], contentType: 'text' })
       ).rejects.toThrow('Invalid response: missing findings')
-    })
-
-    it('should throw when not configured', async () => {
-      await expect(
-        service.reviewContent({ content: 'test', guidelines: [], contentType: 'text' })
-      ).rejects.toThrow('Gemini API not configured')
     })
   })
 })

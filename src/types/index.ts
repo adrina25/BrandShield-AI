@@ -58,6 +58,17 @@ export interface ReviewFinding {
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: string;
   resolvedAt?: string;
+  councilAgreements?: string[];
+  confidence?: 'high' | 'medium' | 'low';
+}
+
+export type AIProviderId = 'gemini' | 'openai' | 'grok' | 'nvidia' | 'openrouter';
+
+export interface ProviderConfig {
+  enabled: boolean;
+  apiKey: string;
+  model: string;
+  baseURL?: string;
 }
 
 export interface Review {
@@ -73,10 +84,20 @@ export interface Review {
   approvedBy?: string;
   approvedAt?: string;
   error?: string;
+  reviewMode?: 'single' | 'council';
+  councilModelsUsed?: string[];
+  councilSummary?: string;
 }
 
 export interface UserSettings {
   geminiApiKey: string;
+  openaiApiKey?: string;
+  grokApiKey?: string;
+  nvidiaApiKey?: string;
+  openrouterApiKey?: string;
+  activeProvider?: AIProviderId;
+  reviewMode?: 'single' | 'council';
+  providers?: Record<AIProviderId, ProviderConfig>;
   defaultGuidelineIds: string[];
   autoSave: boolean;
   theme: 'light' | 'dark' | 'system';
@@ -108,6 +129,8 @@ export interface GeminiFinding {
   explanation: string;
   suggestedCorrection: string;
   guidelineReference: string;
+  councilAgreements?: string[];
+  confidence?: 'high' | 'medium' | 'low';
 }
 
 export interface GeminiReviewResponse {
@@ -115,6 +138,10 @@ export interface GeminiReviewResponse {
   overallScore: number;
   summary: string;
 }
+
+export type AIReviewRequest = GeminiReviewRequest;
+export type AIFinding = GeminiFinding;
+export type AIReviewResponse = GeminiReviewResponse;
 
 export interface GuidelineFormData {
   name: string;
