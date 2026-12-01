@@ -527,11 +527,11 @@ export function Settings() {
               </div>
               <div className="flex items-center justify-between p-3 bg-[var(--color-bg-secondary)] rounded-lg">
                 <span className="text-[var(--color-text-secondary)]">Members</span>
-                <span className="text-[var(--color-text-primary)]">Kislay Choubey, Aman Sapra</span>
+                <span className="text-[var(--color-text-primary)]">Adrina Chawla, Kunal Gupta, Aman Sapra, Kislay Choubey</span>
               </div>
               <div className="flex items-center justify-between p-3 bg-[var(--color-bg-secondary)] rounded-lg">
                 <span className="text-[var(--color-text-secondary)]">Event</span>
-                <span className="text-[var(--color-text-primary)]">CodeNexus Hackathon</span>
+                <span className="text-[var(--color-text-primary)]">Innodata AI Hackathon</span>
               </div>
             </div>
           </CardContent>
